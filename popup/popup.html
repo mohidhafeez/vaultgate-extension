@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VaultGate</title>
+  <link rel="stylesheet" href="../shared/styles.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup">
+    <header class="popup-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="11" width="16" height="10" rx="2.5"></rect>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+          </svg>
+        </span>
+        <span>VaultGate</span>
+      </div>
+      <span id="statusBadge" class="badge badge-neutral">Loading…</span>
+    </header>
+
+    <!-- Shown before first-run onboarding -->
+    <section id="setupView" class="popup-section hidden">
+      <div class="setup-card">
+        <h1 class="popup-title">Protect your websites</h1>
+        <p class="popup-desc">Create a master password, recovery email, and backup key to start locking sites.</p>
+        <button id="btnStartSetup" class="btn btn-primary btn-block">Set up VaultGate</button>
+      </div>
+    </section>
+
+    <!-- Main popup view -->
+    <main id="mainView" class="hidden">
+      <div id="guardNotice" class="alert alert-warning guard-banner hidden">
+        <div class="guard-banner-row">
+          <span id="guardNoticeText">Extension guard paused</span>
+          <button id="btnRelockGuard" class="link-btn">Re-lock</button>
+        </div>
+      </div>
+
+      <section id="currentSiteCard" class="site-card">
+        <div class="site-meta">
+          <span class="site-kicker">Current tab</span>
+          <strong id="currentSiteDomain" class="site-domain">—</strong>
+        </div>
+        <div id="currentSiteActionArea">
+          <button id="btnLockCurrent" class="btn btn-primary btn-sm">Lock site</button>
+          <span id="currentSiteLockedTag" class="badge badge-active hidden">Locked</span>
+        </div>
+      </section>
+
+      <form id="quickAddForm" class="quick-add" autocomplete="off">
+        <label for="quickAddInput" class="sr-only">Website domain or URL</label>
+        <input id="quickAddInput" class="input" type="text" placeholder="Add domain (e.g. youtube.com)">
+        <button type="submit" class="btn btn-secondary">Lock</button>
+      </form>
+
+      <div id="popupMessage" class="alert hidden" role="status"></div>
+
+      <div class="summary-row">
+        <span class="summary-label">Protected rules</span>
+        <span id="ruleCount" class="summary-value">0</span>
+      </div>
+
+      <hr class="divider">
+
+      <footer class="popup-footer">
+        <button id="btnRelockAll" class="btn btn-secondary btn-sm">Lock all now</button>
+        <button id="btnOpenOptions" class="btn btn-ghost btn-sm">Settings</button>
+      </footer>
+    </main>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

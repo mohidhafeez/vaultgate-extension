@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  VaultGate — Chrome Enterprise Force-Install Policy (macOS)
+  Replace REPLACE_WITH_EXTENSION_ID with your VaultGate Extension ID.
+  Install as root to /Library/Managed Preferences/com.google.Chrome.plist
+  (or deploy via MDM), then restart Chrome and verify at chrome://policy.
+-->
+<plist version="1.0">
+<dict>
+  <key>ExtensionInstallForcelist</key>
+  <array>
+    <string>REPLACE_WITH_EXTENSION_ID;https://clients2.google.com/service/update2/crx</string>
+  </array>
+  <key>ExtensionSettings</key>
+  <dict>
+    <key>REPLACE_WITH_EXTENSION_ID</key>
+    <dict>
+      <key>installation_mode</key>
+      <string>force_installed</string>
+      <key>update_url</key>
+      <string>https://clients2.google.com/service/update2/crx</string>
+      <key>toolbar_pin</key>
+      <string>force_pinned</string>
+    </dict>
+  </dict>
+</dict>
+</plist>

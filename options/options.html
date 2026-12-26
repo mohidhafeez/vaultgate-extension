@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — VaultGate</title>
+  <link rel="stylesheet" href="../shared/styles.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <!-- 1. First-Run Setup Wizard -->
+  <div id="setupShell" class="center-shell hidden">
+    <div class="setup-brand">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="11" width="16" height="10" rx="2.5"></rect>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+          </svg>
+        </span>
+        <span>VaultGate</span>
+      </div>
+    </div>
+
+    <main class="wizard-card">
+      <!-- Step 1 -->
+      <section id="wizardStep1">
+        <h1 class="wizard-title">Set up VaultGate</h1>
+        <p class="wizard-subtitle">
+          Protect any website behind a locally hashed master password and configure how you'll recover access if you forget it.
+        </p>
+
+        <form id="setupForm" class="stack-md" autocomplete="off">
+          <div class="field">
+            <label for="setupPassword" class="field-label">Master password</label>
+            <input id="setupPassword" class="input" type="password" placeholder="At least 8 characters" required>
+            <div id="setupStrengthBar" class="strength-bar" data-score="0">
+              <span class="strength-seg"></span>
+              <span class="strength-seg"></span>
+              <span class="strength-seg"></span>
+              <span class="strength-seg"></span>
+            </div>
+            <span id="setupStrengthHint" class="field-hint">Use at least 8 characters. Longer passphrases are strongest.</span>
+          </div>
+
+          <div class="field">
+            <label for="setupConfirmPassword" class="field-label">Confirm master password</label>
+            <input id="setupConfirmPassword" class="input" type="password" placeholder="Repeat master password" required>
+          </div>
+
+          <div class="field">
+            <label for="setupEmail" class="field-label">Recovery email</label>
+            <input id="setupEmail" class="input" type="email" placeholder="you@example.com" required>
+            <span class="field-hint">Used for 6-digit password reset codes once you connect EmailJS or a webhook in Settings.</span>
+          </div>
+
+          <div id="setupAlert" class="alert alert-error hidden" role="alert"></div>
+
+          <button id="setupSubmitBtn" type="submit" class="btn btn-primary btn-block">
+            Create vault &amp; generate recovery key
+          </button>
+        </form>
+      </section>
+
+      <!-- Step 2: Recovery Key Reveal -->
+      <section id="wizardStep2" class="hidden">
+        <h1 class="wizard-title">Save your backup recovery key</h1>
+        <p class="wizard-subtitle">
+          Store this key somewhere safe outside Chrome. It is shown only once and lets you reset your password offline if email reset isn't available.
+        </p>
+
+        <div class="key-display-box">
+          <code id="setupRecoveryKey">—</code>
+        </div>
+
+        <div class="btn-row-2">
+          <button id="copySetupKeyBtn" type="button" class="btn btn-secondary">Copy key</button>
+          <button id="downloadSetupKeyBtn" type="button" class="btn btn-secondary">Download .txt</button>
+        </div>
+
+        <label class="checkbox-row">
+          <input id="confirmKeySaved" type="checkbox">
+          <span>I have saved this recovery key somewhere safe.</span>
+        </label>
+
+        <button id="finishSetupBtn" type="button" class="btn btn-primary btn-block" disabled>
+          Open VaultGate settings
+        </button>
+      </section>
+    </main>
+  </div>
+
+  <!-- 2. Admin Password Gate -->
+  <div id="gateShell" class="center-shell hidden">
+    <div class="setup-brand">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="11" width="16" height="10" rx="2.5"></rect>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+          </svg>
+        </span>
+        <span>VaultGate</span>
+      </div>
+    </div>
+
+    <main class="wizard-card narrow">
+      <h1 class="wizard-title">Settings are locked</h1>
+      <p class="wizard-subtitle">Enter your master password to view or change VaultGate rules and security settings.</p>
+
+      <form id="gateForm" class="stack-md" autocomplete="off">
+        <div class="field">
+          <label for="gatePassword" class="field-label">Master password</label>
+          <input id="gatePassword" class="input" type="password" placeholder="Enter password" required autofocus>
+        </div>
+        <div id="gateAlert" class="alert alert-error hidden" role="alert"></div>
+        <button id="gateSubmitBtn" type="submit" class="btn btn-primary btn-block">Unlock settings</button>
+      </form>
+
+      <div class="gate-footer">
+        <a id="gateForgotLink" class="link-btn" href="#">Forgot password?</a>
+      </div>
+    </main>
+  </div>
+
+  <!-- 3. Authenticated Settings Console -->
+  <div id="consoleShell" class="console-shell hidden">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="11" width="16" height="10" rx="2.5"></rect>
+              <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+            </svg>
+          </span>
+          <span>VaultGate</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Settings sections">
+        <button class="nav-item active" data-tab="sites" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+          Locked sites
+        </button>
+        <button class="nav-item" data-tab="protection" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+          Protection &amp; guard
+        </button>
+        <button class="nav-item" data-tab="email" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg>
+          Email reset
+        </button>
+        <button class="nav-item" data-tab="policy" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+          Anti-uninstall
+        </button>
+        <button class="nav-item" data-tab="security" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"></circle><path d="m21 2-9.6 9.6"></path><path d="m15.5 7.5 3 3L22 7l-3-3"></path></svg>
+          Security
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="lockConsoleBtn" class="btn btn-secondary btn-sm btn-block" type="button">
+          Lock settings
+        </button>
+      </div>
+    </aside>
+
+    <main class="console-main">
+      <div id="globalToast" class="toast hidden" role="status"></div>
+
+      <!-- TAB 1: LOCKED SITES -->
+      <section id="tab-sites" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h1>Locked sites</h1>
+            <p>Add domains, path prefixes, or wildcard patterns that require your password before opening.</p>
+          </div>
+          <button id="relockAllTabsBtn" class="btn btn-secondary" type="button">Lock all now</button>
+        </header>
+
+        <form id="addRuleForm" class="card add-rule-card" autocomplete="off">
+          <div class="add-rule-grid">
+            <div class="field">
+              <label for="newRulePattern" class="field-label">Domain or URL pattern</label>
+              <input id="newRulePattern" class="input" type="text" placeholder="e.g. youtube.com, github.com/settings, *.reddit.com/*" required>
+            </div>
+            <div class="field">
+              <label for="newRuleLabel" class="field-label">Label (optional)</label>
+              <input id="newRuleLabel" class="input" type="text" placeholder="e.g. Work or Social">
+            </div>
+            <button type="submit" class="btn btn-primary add-rule-btn">Add rule</button>
+          </div>
+          <p class="field-hint">
+            Domain rules automatically include <code>www.</code> and subdomains (for example, <code>facebook.com</code> also locks <code>m.facebook.com</code>).
+          </p>
+        </form>
+
+        <div class="card list-card">
+          <div class="list-toolbar">
+            <span id="sitesSummary" class="list-summary">0 rules</span>
+            <input id="ruleSearchInput" class="input search-input" type="search" placeholder="Filter sites…">
+          </div>
+          <div id="rulesList" class="rules-list"></div>
+          <div id="rulesEmpty" class="empty-state hidden">
+            No locked websites yet. Add a domain above or click the VaultGate icon on any tab to lock it.
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PROTECTION & GUARD -->
+      <section id="tab-protection" class="tab-panel hidden">
+        <header class="panel-header">
+          <div>
+            <h1>Protection &amp; guard</h1>
+            <p>Control unlock durations and in-browser protection for Chrome extension and reset pages.</p>
+          </div>
+        </header>
+
+        <div class="card stack-md">
+          <div class="setting-row">
+            <div>
+              <strong>Website locking enabled</strong>
+              <p class="field-hint">Temporarily pause all site locks without deleting your list.</p>
+            </div>
+            <label class="switch">
+              <input id="optEnabled" type="checkbox">
+              <span class="switch-track"></span>
+            </label>
+          </div>
+
+          <hr class="divider">
+
+          <div class="setting-row">
+            <div>
+              <strong>Unlock duration</strong>
+              <p class="field-hint">How long a website stays unlocked after entering your password.</p>
+            </div>
+            <select id="optUnlockDuration" class="select compact-select">
+              <option value="5">5 minutes</option>
+              <option value="15">15 minutes</option>
+              <option value="30">30 minutes</option>
+              <option value="60">60 minutes</option>
+              <option value="session">Until browser closes</option>
+              <option value="tab">Until tab closes</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <strong>Guard pause window</strong>
+              <p class="field-hint">Duration <code>chrome://extensions</code> stays open after you unlock it.</p>
+            </div>
+            <select id="optGuardMinutes" class="select compact-select">
+              <option value="2">2 minutes</option>
+              <option value="5">5 minutes</option>
+              <option value="10">10 minutes</option>
+              <option value="15">15 minutes</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <strong>Settings auto-lock</strong>
+              <p class="field-hint">Require your password again after this period of inactivity.</p>
+            </div>
+            <select id="optAdminMinutes" class="select compact-select">
+              <option value="5">5 minutes</option>
+              <option value="10">10 minutes</option>
+              <option value="20">20 minutes</option>
+              <option value="30">30 minutes</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <strong>Show toolbar badge</strong>
+              <p class="field-hint">Display rule count or active status on the VaultGate icon.</p>
+            </div>
+            <label class="switch">
+              <input id="optShowBadge" type="checkbox">
+              <span class="switch-track"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card stack-md">
+          <div class="card-head-row">
+            <div>
+              <h2>In-browser extension guard</h2>
+              <p class="field-hint">Redirects internal browser pages to your VaultGate password screen.</p>
+            </div>
+            <label class="switch">
+              <input id="optGuardEnabled" type="checkbox">
+              <span class="switch-track"></span>
+            </label>
+          </div>
+
+          <hr class="divider">
+
+          <div class="guard-toggles">
+            <label class="checkbox-row">
+              <input id="guardExtensions" type="checkbox">
+              <span>Guard <code>chrome://extensions</code> (prevents casual disabling or removal)</span>
+            </label>
+            <label class="checkbox-row">
+              <input id="guardReset" type="checkbox">
+              <span>Guard <code>chrome://settings/reset</code> (browser reset settings)</span>
+            </label>
+            <label class="checkbox-row">
+              <input id="guardFlags" type="checkbox">
+              <span>Guard <code>chrome://flags</code> (experimental flags)</span>
+            </label>
+            <label class="checkbox-row">
+              <input id="guardPolicy" type="checkbox">
+              <span>Guard <code>chrome://policy</code> (enterprise policy viewer)</span>
+            </label>
+            <label class="checkbox-row">
+              <input id="guardClearData" type="checkbox">
+              <span>Guard <code>chrome://settings/clearBrowserData</code></span>
+            </label>
+          </div>
+
+          <div class="guard-status-bar">
+            <span id="guardStatusLabel" class="field-hint">Guard is active.</span>
+            <div class="btn-group">
+              <button id="pauseGuardBtn" type="button" class="btn btn-secondary btn-sm">Pause guard temporarily</button>
+              <button id="resumeGuardBtn" type="button" class="btn btn-primary btn-sm hidden">Re-lock guard now</button>
+            </div>
+          </div>
+
+          <div class="panel-actions">
+            <button id="saveProtectionBtn" type="button" class="btn btn-primary">Save protection settings</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: EMAIL RESET -->
+      <section id="tab-email" class="tab-panel hidden">
+        <header class="panel-header">
+          <div>
+            <h1>Email reset</h1>
+            <p>Connect a real email provider so 6-digit password reset codes can be delivered to your inbox.</p>
+          </div>
+          <span id="emailConfigBadge" class="badge badge-paused">Not configured</span>
+        </header>
+
+        <div class="card stack-md">
+          <div class="field">
+            <label for="recoveryEmailInput" class="field-label">Recovery email address</label>
+            <input id="recoveryEmailInput" class="input" type="email" placeholder="you@example.com">
+          </div>
+
+          <div class="field">
+            <label for="emailProviderSelect" class="field-label">Delivery provider</label>
+            <select id="emailProviderSelect" class="select">
+              <option value="none">Disabled (use backup recovery key only)</option>
+              <option value="emailjs">EmailJS REST API (no server required)</option>
+              <option value="webhook">Custom HTTPS Webhook / Self-hosted relay</option>
+            </select>
+          </div>
+
+          <!-- EmailJS fields -->
+          <div id="emailjsFields" class="provider-box hidden">
+            <div class="alert alert-info">
+              Create a free account at <strong>emailjs.com</strong>, connect Gmail/Outlook as a service, and create a template containing <code>{{to_email}}</code>, <code>{{reset_code}}</code>, and <code>{{expires_minutes}}</code>.
+            </div>
+            <div class="field-grid-2">
+              <div class="field">
+                <label for="ejServiceId" class="field-label">Service ID</label>
+                <input id="ejServiceId" class="input mono" type="text" placeholder="service_xxxxxxx">
+              </div>
+              <div class="field">
+                <label for="ejTemplateId" class="field-label">Template ID</label>
+                <input id="ejTemplateId" class="input mono" type="text" placeholder="template_xxxxxxx">
+              </div>
+            </div>
+            <div class="field">
+              <label for="ejPublicKey" class="field-label">Public Key</label>
+              <input id="ejPublicKey" class="input mono" type="text" placeholder="Your EmailJS public key">
+            </div>
+          </div>
+
+          <!-- Webhook fields -->
+          <div id="webhookFields" class="provider-box hidden">
+            <div class="alert alert-info">
+              VaultGate sends a <code>POST</code> JSON request with <code>{ to, subject, code, appName, expiresInMinutes, isTest }</code>. See <code>server-example/email-relay.js</code> in the extension folder for a ready-to-run Node.js relay.
+            </div>
+            <div class="field">
+              <label for="whUrl" class="field-label">Webhook URL</label>
+              <input id="whUrl" class="input mono" type="url" placeholder="https://your-server.example.com/send-reset">
+            </div>
+            <div class="field">
+              <label for="whAuth" class="field-label">Authorization header (optional)</label>
+              <input id="whAuth" class="input mono" type="password" placeholder="Bearer your-token">
+              <span id="whAuthHint" class="field-hint"></span>
+            </div>
+          </div>
+
+          <div id="emailAlert" class="alert hidden" role="alert"></div>
+
+          <div class="panel-actions split">
+            <button id="saveEmailBtn" type="button" class="btn btn-primary">Save email settings</button>
+            <button id="testEmailBtn" type="button" class="btn btn-secondary">Send test email</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: ANTI-UNINSTALL POLICY -->
+      <section id="tab-policy" class="tab-panel hidden">
+        <header class="panel-header">
+          <div>
+            <h1>Anti-uninstall protection</h1>
+            <p>Chrome intentionally prevents extensions alone from blocking removal. Combine both layers below for real protection.</p>
+          </div>
+        </header>
+
+        <div class="layer-grid">
+          <div class="card layer-card">
+            <span class="badge badge-active">Layer 1 · Active</span>
+            <h2>In-browser extension guard</h2>
+            <p class="field-hint">
+              Redirects <code>chrome://extensions</code>, reset settings, flags, and policy pages to your password screen. Stops casual tampering immediately when someone uses your browser.
+            </p>
+          </div>
+          <div class="card layer-card">
+            <span class="badge badge-neutral">Layer 2 · OS Admin</span>
+            <h2>Chrome Enterprise Policy</h2>
+            <p class="field-hint">
+              When applied by your computer's Administrator account, Chrome natively disables the <strong>Disable</strong> and <strong>Remove</strong> buttons for VaultGate. Standard users cannot override it.
+            </p>
+          </div>
+        </div>
+
+        <div class="card stack-md">
+          <div class="setting-row">
+            <div>
+              <strong>Your current Extension ID</strong>
+              <p class="field-hint">Used inside the OS policy files below.</p>
+            </div>
+            <div class="id-copy-box">
+              <code id="extensionIdText">—</code>
+              <button id="copyExtIdBtn" type="button" class="btn btn-secondary btn-sm">Copy</button>
+            </div>
+          </div>
+
+          <div class="alert alert-warning">
+            <strong>Important:</strong> OS force-install policies require a Chromium CRX update URL (e.g., Chrome Web Store or self-hosted update manifest) for <code>ExtensionInstallForcelist</code>. For unpacked developer installs, use <code>ExtensionSettings</code> blocking rules or package VaultGate into a <code>.crx</code> + update XML — see <code>policy/README.md</code> for step-by-step instructions.
+          </div>
+
+          <div class="policy-tabs" role="tablist">
+            <button class="policy-tab active" data-os="win-reg" type="button">Windows (.reg)</button>
+            <button class="policy-tab" data-os="win-ps" type="button">Windows (PowerShell)</button>
+            <button class="policy-tab" data-os="macos" type="button">macOS (.plist)</button>
+            <button class="policy-tab" data-os="linux" type="button">Linux (.json)</button>
+          </div>
+
+          <textarea id="policyOutput" class="textarea policy-code" readonly rows="10"></textarea>
+
+          <div class="panel-actions">
+            <button id="copyPolicyBtn" type="button" class="btn btn-secondary">Copy policy</button>
+            <button id="downloadPolicyBtn" type="button" class="btn btn-primary">Download file</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: SECURITY -->
+      <section id="tab-security" class="tab-panel hidden">
+        <header class="panel-header">
+          <div>
+            <h1>Security</h1>
+            <p>Update your master password or rotate your offline backup recovery key.</p>
+          </div>
+        </header>
+
+        <div class="card stack-md">
+          <h2>Change master password</h2>
+          <form id="changePwForm" class="stack-md" autocomplete="off">
+            <div class="field">
+              <label for="currentPwInput" class="field-label">Current password</label>
+              <input id="currentPwInput" class="input" type="password" required>
+            </div>
+            <div class="field-grid-2">
+              <div class="field">
+                <label for="newPwInput" class="field-label">New password</label>
+                <input id="newPwInput" class="input" type="password" placeholder="At least 8 characters" required>
+                <div id="changeStrengthBar" class="strength-bar" data-score="0">
+                  <span class="strength-seg"></span>
+                  <span class="strength-seg"></span>
+                  <span class="strength-seg"></span>
+                  <span class="strength-seg"></span>
+                </div>
+                <span id="changeStrengthHint" class="field-hint">Use at least 8 characters.</span>
+              </div>
+              <div class="field">
+                <label for="confirmNewPwInput" class="field-label">Confirm new password</label>
+                <input id="confirmNewPwInput" class="input" type="password" required>
+              </div>
+            </div>
+            <div id="changePwAlert" class="alert hidden" role="alert"></div>
+            <div class="panel-actions">
+              <button type="submit" class="btn btn-primary">Update password</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card stack-md">
+          <h2>Backup recovery key</h2>
+          <p class="field-hint">
+            Generating a new recovery key immediately invalidates your previous key. Enter your current master password to confirm.
+          </p>
+          <form id="regenKeyForm" class="regen-row" autocomplete="off">
+            <input id="regenKeyPwInput" class="input" type="password" placeholder="Current master password" required>
+            <button type="submit" class="btn btn-secondary">Generate new key</button>
+          </form>
+          <div id="regenKeyResult" class="hidden stack-sm">
+            <div class="key-display-box compact">
+              <code id="regenKeyValue">—</code>
+            </div>
+            <div class="btn-group">
+              <button id="copyRegenKeyBtn" type="button" class="btn btn-secondary btn-sm">Copy key</button>
+              <button id="downloadRegenKeyBtn" type="button" class="btn btn-secondary btn-sm">Download .txt</button>
+            </div>
+          </div>
+          <div id="regenKeyAlert" class="alert hidden" role="alert"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

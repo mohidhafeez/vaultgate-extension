@@ -1,0 +1,187 @@
+/* VaultGate Lock Screen */
+
+.lock-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 28px 20px;
+  background: var(--bg);
+}
+
+.lock-topbar {
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lock-card {
+  width: 100%;
+  max-width: 424px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 32px 28px 26px;
+  box-shadow: var(--shadow-md);
+  margin: 24px 0;
+}
+
+.lock-icon-wrap {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 18px;
+}
+
+.lock-icon-wrap.success {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.lock-title {
+  font-size: 21px;
+  font-weight: 670;
+  letter-spacing: -0.025em;
+  text-align: center;
+  color: var(--text);
+}
+
+.lock-subtitle {
+  margin-top: 7px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  text-align: center;
+  line-height: 1.5;
+}
+
+.target-pill {
+  margin: 18px auto 22px;
+  padding: 6px 14px;
+  max-width: 100%;
+  width: fit-content;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 560;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lock-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lock-actions {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lock-actions.center {
+  justify-content: center;
+}
+
+.subtle-link {
+  color: var(--text-secondary);
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  margin: 20px 0 16px;
+}
+
+.seg-btn {
+  border: none;
+  background: transparent;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.seg-btn.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+
+.recovery-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+#emailConfiguredBox {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#recoveryAlert {
+  margin-top: 14px;
+}
+
+.otp-input {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.35em;
+  text-align: center;
+  padding-left: 18px;
+}
+
+.recovery-key-box {
+  margin: 20px 0 12px;
+  padding: 14px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  border: 1px dashed var(--border-strong);
+  text-align: center;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  user-select: all;
+}
+
+.inline-btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.lock-footer {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .lock-card {
+    padding: 26px 20px 22px;
+  }
+}
