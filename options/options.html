@@ -10,6 +10,11 @@
 <body>
   <!-- 1. First-Run Setup Wizard -->
   <div id="setupShell" class="center-shell hidden">
+    <div class="shell-ambient" aria-hidden="true">
+      <div class="ambient-glow"></div>
+      <div class="ambient-ring ring-a"></div>
+    </div>
+
     <div class="setup-brand">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">
@@ -20,14 +25,28 @@
         </span>
         <span>VaultGate</span>
       </div>
+      <span class="badge badge-cipher">Setup Enclave</span>
     </div>
 
-    <main class="wizard-card">
+    <main id="setupCard" class="wizard-card">
+      <div class="card-scan-rail" aria-hidden="true"><div class="card-scan-beam"></div></div>
       <!-- Step 1 -->
-      <section id="wizardStep1">
-        <h1 class="wizard-title">Set up VaultGate</h1>
-        <p class="wizard-subtitle">
-          Protect any website behind a locally hashed master password and configure how you'll recover access if you forget it.
+      <section id="wizardStep1" class="panel-stage">
+        <div class="vault-seal sm" aria-hidden="true">
+          <span class="vault-seal-pulse"></span>
+          <svg class="vault-seal-svg" viewBox="0 0 100 100" fill="none">
+            <circle class="seal-ring-outer" cx="50" cy="50" r="46" stroke-width="1.3" stroke-dasharray="4 7"></circle>
+            <circle class="seal-ring-mid" cx="50" cy="50" r="38" stroke-width="1.7" stroke-dasharray="24 10"></circle>
+          </svg>
+          <div class="vault-seal-core">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+          </div>
+        </div>
+        <h1 class="wizard-title center">Initialize VaultGate</h1>
+        <p class="wizard-subtitle center">
+          Lock any website behind a locally derived PBKDF2 master key and configure encrypted recovery.
         </p>
 
         <form id="setupForm" class="stack-md" autocomplete="off">
@@ -63,9 +82,20 @@
       </section>
 
       <!-- Step 2: Recovery Key Reveal -->
-      <section id="wizardStep2" class="hidden">
-        <h1 class="wizard-title">Save your backup recovery key</h1>
-        <p class="wizard-subtitle">
+      <section id="wizardStep2" class="panel-stage hidden">
+        <div class="vault-seal sm is-unlocked" aria-hidden="true">
+          <span class="vault-seal-pulse"></span>
+          <svg class="vault-seal-svg" viewBox="0 0 100 100" fill="none">
+            <circle class="seal-ring-mid" cx="50" cy="50" r="44" stroke-width="1.8" stroke-dasharray="28 10"></circle>
+          </svg>
+          <div class="vault-seal-core">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 6 9 17l-5-5"></path>
+            </svg>
+          </div>
+        </div>
+        <h1 class="wizard-title center">Save your backup recovery key</h1>
+        <p class="wizard-subtitle center">
           Store this key somewhere safe outside Chrome. It is shown only once and lets you reset your password offline if email reset isn't available.
         </p>
 
@@ -88,10 +118,21 @@
         </button>
       </section>
     </main>
+
+    <div class="crypto-specs">
+      <span class="crypto-spec-item"><span class="dot"></span>PBKDF2-SHA256 · 150K</span>
+      <span class="crypto-spec-item"><span class="dot"></span>Zero plaintext storage</span>
+      <span class="crypto-spec-item"><span class="dot"></span>100% local verification</span>
+    </div>
   </div>
 
   <!-- 2. Admin Password Gate -->
   <div id="gateShell" class="center-shell hidden">
+    <div class="shell-ambient" aria-hidden="true">
+      <div class="ambient-glow"></div>
+      <div class="ambient-ring ring-a"></div>
+    </div>
+
     <div class="setup-brand">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">
@@ -102,25 +143,47 @@
         </span>
         <span>VaultGate</span>
       </div>
+      <span class="badge badge-active">Admin Gate</span>
     </div>
 
-    <main class="wizard-card narrow">
-      <h1 class="wizard-title">Settings are locked</h1>
-      <p class="wizard-subtitle">Enter your master password to view or change VaultGate rules and security settings.</p>
+    <main id="gateCard" class="wizard-card narrow">
+      <div class="card-scan-rail" aria-hidden="true"><div class="card-scan-beam"></div></div>
+      <div id="gateSeal" class="vault-seal sm" aria-hidden="true">
+        <span class="vault-seal-pulse"></span>
+        <svg class="vault-seal-svg" viewBox="0 0 100 100" fill="none">
+          <circle class="seal-ring-outer" cx="50" cy="50" r="46" stroke-width="1.3" stroke-dasharray="4 7"></circle>
+          <circle class="seal-ring-mid" cx="50" cy="50" r="38" stroke-width="1.7" stroke-dasharray="24 10"></circle>
+        </svg>
+        <div class="vault-seal-core">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path class="lock-shackle" d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+            <rect x="4" y="11" width="16" height="10" rx="2.5"></rect>
+          </svg>
+        </div>
+      </div>
+
+      <h1 class="wizard-title center">Console is locked</h1>
+      <p class="wizard-subtitle center">Authenticate with your master password to view or change VaultGate rules and security policies.</p>
 
       <form id="gateForm" class="stack-md" autocomplete="off">
         <div class="field">
           <label for="gatePassword" class="field-label">Master password</label>
-          <input id="gatePassword" class="input" type="password" placeholder="Enter password" required autofocus>
+          <input id="gatePassword" class="input" type="password" placeholder="Enter encrypted vault password" required autofocus>
         </div>
         <div id="gateAlert" class="alert alert-error hidden" role="alert"></div>
-        <button id="gateSubmitBtn" type="submit" class="btn btn-primary btn-block">Unlock settings</button>
+        <button id="gateSubmitBtn" type="submit" class="btn btn-primary btn-block">Authenticate &amp; unlock</button>
       </form>
 
       <div class="gate-footer">
         <a id="gateForgotLink" class="link-btn" href="#">Forgot password?</a>
       </div>
     </main>
+
+    <div class="crypto-specs">
+      <span class="crypto-spec-item"><span class="dot"></span>PBKDF2-SHA256 · 150K</span>
+      <span class="crypto-spec-item"><span class="dot"></span>Brute-force cooldown</span>
+      <span class="crypto-spec-item"><span class="dot"></span>Trusted session context</span>
+    </div>
   </div>
 
   <!-- 3. Authenticated Settings Console -->
@@ -135,6 +198,10 @@
             </svg>
           </span>
           <span>VaultGate</span>
+        </div>
+        <div class="sidebar-enclave-pill">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Enclave Armed</span>
         </div>
       </div>
 
@@ -165,6 +232,7 @@
         <button id="lockConsoleBtn" class="btn btn-secondary btn-sm btn-block" type="button">
           Lock settings
         </button>
+        <div class="sidebar-meta">PBKDF2-SHA256 · 150,000 rounds</div>
       </div>
     </aside>
 

@@ -1,54 +1,162 @@
-/* VaultGate Lock Screen */
+/* VaultGate Lock Screen — Cryptographic Hardware Enclave */
 
 .lock-shell {
+  position: relative;
   min-height: 100vh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  padding: 28px 20px;
-  background: var(--bg);
+  padding: 28px 20px 26px;
+  background: radial-gradient(circle at 50% 42%, #0e1c24 0%, #091015 48%, #06090c 100%);
+}
+
+/* Subtle animated orbital aura behind vault card */
+.lock-ambient {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.ambient-glow {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  width: 640px;
+  height: 640px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(16, 185, 129, 0.11) 0%,
+    rgba(34, 184, 207, 0.05) 38%,
+    transparent 70%
+  );
+  transform: translate(-50%, -50%);
+  animation: vgAuraDrift 11s ease-in-out infinite;
+}
+
+.ambient-ring {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  border-radius: 50%;
+  border: 1px solid rgba(34, 184, 207, 0.075);
+  transform: translate(-50%, -50%);
+}
+
+.ambient-ring.ring-a {
+  width: 560px;
+  height: 560px;
+  border-style: dashed;
+  border-color: rgba(16, 185, 129, 0.085);
+  animation: vgRotateCW 95s linear infinite;
+}
+
+.ambient-ring.ring-b {
+  width: 780px;
+  height: 780px;
+  border-color: rgba(34, 184, 207, 0.055);
+  animation: vgRotateCCW 130s linear infinite;
 }
 
 .lock-topbar {
+  position: relative;
+  z-index: 2;
   width: 100%;
   max-width: 960px;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
+/* Main Vault Card */
 .lock-card {
+  position: relative;
+  z-index: 2;
   width: 100%;
-  max-width: 424px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  max-width: 438px;
+  background: linear-gradient(180deg, rgba(16, 24, 31, 0.94) 0%, rgba(11, 16, 22, 0.96) 100%);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
-  padding: 32px 28px 26px;
+  padding: 36px 30px 28px;
   box-shadow: var(--shadow-md);
-  margin: 24px 0;
+  margin: 22px 0;
+  overflow: hidden;
+  animation: vgPanelEnter 0.42s var(--ease-out);
+  transition: border-color 0.28s ease, box-shadow 0.28s ease, opacity 0.34s ease, transform 0.34s var(--ease-out);
 }
 
-.lock-icon-wrap {
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto 18px;
+/* Top specular machined highlight */
+.lock-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16%;
+  right: 16%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(52, 211, 153, 0.52), rgba(34, 184, 207, 0.45), transparent);
+  pointer-events: none;
 }
 
-.lock-icon-wrap.success {
-  background: var(--success-soft);
-  color: var(--success);
+.lock-card.is-verifying {
+  border-color: rgba(16, 185, 129, 0.48);
+  box-shadow: var(--shadow-md), 0 0 38px rgba(16, 185, 129, 0.14);
+}
+
+.lock-card.is-error {
+  border-color: rgba(248, 113, 113, 0.55);
+  box-shadow: var(--shadow-md), 0 0 34px rgba(239, 68, 68, 0.18);
+}
+
+.lock-card.is-unlocked {
+  border-color: rgba(52, 211, 153, 0.72);
+  box-shadow: var(--shadow-md), 0 0 56px rgba(16, 185, 129, 0.28);
+}
+
+.lock-card.is-exiting {
+  opacity: 0;
+  transform: scale(1.03);
+}
+
+/* Animated top scan beam */
+.card-scan-rail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.card-scan-beam {
+  width: 48%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--cipher), var(--accent-bright), transparent);
+  box-shadow: 0 0 12px var(--accent-bright);
+}
+
+.lock-card.is-verifying .card-scan-rail {
+  opacity: 1;
+}
+
+.lock-card.is-verifying .card-scan-beam {
+  animation: vgScanline 1.05s linear infinite;
+}
+
+.panel-stage {
+  animation: vgPanelEnter 0.28s var(--ease-out);
 }
 
 .lock-title {
-  font-size: 21px;
-  font-weight: 670;
+  font-size: 22px;
+  font-weight: 700;
   letter-spacing: -0.025em;
   text-align: center;
   color: var(--text);
@@ -63,29 +171,40 @@
 }
 
 .target-pill {
-  margin: 18px auto 22px;
+  margin: 18px auto 24px;
   padding: 6px 14px;
   max-width: 100%;
   width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   border-radius: 999px;
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 560;
+  background: var(--surface-well);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  color: #e6f6f0;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
+#unlockPanel {
+  display: flex;
+  flex-direction: column;
+}
+
+#unlockForm,
 .lock-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 15px;
 }
 
 .lock-actions {
-  margin-top: 18px;
+  margin-top: 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -100,13 +219,29 @@
   color: var(--text-secondary);
 }
 
+.subtle-link:hover {
+  color: var(--text);
+}
+
+/* Recovery UI */
+.recovery-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.recovery-kicker {
+  margin-bottom: 12px;
+}
+
 .segmented {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
   padding: 4px;
   border-radius: var(--radius-sm);
-  background: var(--surface-subtle);
+  background: var(--surface-well);
   border: 1px solid var(--border);
   margin: 20px 0 16px;
 }
@@ -114,25 +249,30 @@
 .seg-btn {
   border: none;
   background: transparent;
-  padding: 7px 10px;
+  padding: 8px 10px;
   border-radius: 6px;
   font-size: 13px;
-  font-weight: 550;
+  font-weight: 580;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: background-color 0.14s ease, color 0.14s ease;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.seg-btn:hover:not(.active) {
+  color: var(--text);
 }
 
 .seg-btn.active {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow-sm);
+  background: var(--surface-raised);
+  color: var(--accent-bright);
+  box-shadow: var(--shadow-sm), inset 0 0 0 1px rgba(16, 185, 129, 0.25);
 }
 
 .recovery-pane {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  animation: vgPanelEnter 0.22s var(--ease-out);
 }
 
 #emailConfiguredBox {
@@ -147,24 +287,27 @@
 
 .otp-input {
   font-family: var(--font-mono);
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: 0.35em;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.36em;
   text-align: center;
-  padding-left: 18px;
+  padding-left: 20px;
+  color: var(--accent-bright);
 }
 
 .recovery-key-box {
-  margin: 20px 0 12px;
-  padding: 14px 12px;
+  margin: 20px 0 14px;
+  padding: 15px 12px;
   border-radius: var(--radius-sm);
-  background: var(--surface-subtle);
-  border: 1px dashed var(--border-strong);
+  background: var(--surface-well);
+  border: 1px dashed rgba(16, 185, 129, 0.48);
+  color: var(--accent-bright);
   text-align: center;
   font-size: 15px;
   font-weight: 650;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   user-select: all;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
 .inline-btn-row {
@@ -175,13 +318,27 @@
 }
 
 .lock-footer {
-  font-size: 12px;
-  color: var(--text-muted);
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 720px;
   text-align: center;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 520px) {
+  .lock-topbar {
+    justify-content: center;
+    flex-direction: column;
+  }
   .lock-card {
-    padding: 26px 20px 22px;
+    padding: 28px 20px 22px;
+  }
+  .ambient-ring.ring-a {
+    width: 400px;
+    height: 400px;
+  }
+  .ambient-ring.ring-b {
+    width: 560px;
+    height: 560px;
   }
 }

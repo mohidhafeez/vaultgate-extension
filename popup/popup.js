@@ -7,6 +7,7 @@ const btnStartSetup = document.getElementById("btnStartSetup");
 const guardNotice = document.getElementById("guardNotice");
 const guardNoticeText = document.getElementById("guardNoticeText");
 const btnRelockGuard = document.getElementById("btnRelockGuard");
+const currentSiteCard = document.getElementById("currentSiteCard");
 const currentSiteDomain = document.getElementById("currentSiteDomain");
 const btnLockCurrent = document.getElementById("btnLockCurrent");
 const currentSiteLockedTag = document.getElementById("currentSiteLockedTag");
@@ -78,7 +79,7 @@ async function loadPopup() {
   currentTab = tabs[0] || null;
 
   if (!data.setupComplete) {
-    statusBadge.textContent = "Setup needed";
+    statusBadge.textContent = "Setup";
     statusBadge.className = "badge badge-paused";
     setupView.classList.remove("hidden");
     mainView.classList.add("hidden");
@@ -89,15 +90,15 @@ async function loadPopup() {
   mainView.classList.remove("hidden");
 
   if (data.guardUnlocked) {
-    statusBadge.textContent = "Guard paused";
+    statusBadge.textContent = "Paused";
     statusBadge.className = "badge badge-paused";
     updateGuardCountdown(data.guardUnlockedUntil);
   } else if (!data.settings.enabled) {
-    statusBadge.textContent = "Paused";
+    statusBadge.textContent = "Standby";
     statusBadge.className = "badge badge-paused";
     guardNotice.classList.add("hidden");
   } else {
-    statusBadge.textContent = "Protected";
+    statusBadge.textContent = "Armed";
     statusBadge.className = "badge badge-active";
     guardNotice.classList.add("hidden");
   }
@@ -109,18 +110,21 @@ async function loadPopup() {
   currentDomain = extractDomainFromUrl(tabUrl);
 
   if (!currentDomain) {
-    currentSiteDomain.textContent = tabUrl.startsWith("chrome://") ? "Browser page" : "Not a website";
+    currentSiteDomain.textContent = tabUrl.startsWith("chrome://") ? "Browser enclave page" : "No website target";
     btnLockCurrent.classList.add("hidden");
     currentSiteLockedTag.classList.add("hidden");
+    currentSiteCard.classList.remove("is-protected");
   } else {
     currentSiteDomain.textContent = currentDomain;
     const matched = findMatchingRule(tabUrl, data.rules);
     if (matched) {
       btnLockCurrent.classList.add("hidden");
       currentSiteLockedTag.classList.remove("hidden");
+      currentSiteCard.classList.add("is-protected");
     } else {
       btnLockCurrent.classList.remove("hidden");
       currentSiteLockedTag.classList.add("hidden");
+      currentSiteCard.classList.remove("is-protected");
     }
   }
 }
@@ -138,8 +142,10 @@ btnOpenOptions.addEventListener("click", () => {
 btnLockCurrent.addEventListener("click", async () => {
   if (!currentDomain) return;
   btnLockCurrent.disabled = true;
+  btnLockCurrent.textContent = "Locking…";
   const res = await send({ type: "QUICK_LOCK_SITE", pattern: currentDomain, lockImmediately: true });
   btnLockCurrent.disabled = false;
+  btnLockCurrent.textContent = "Lock site";
   if (!res.ok) {
     showMessage(res.error || "Could not lock site.", "error");
     return;
@@ -158,7 +164,7 @@ quickAddForm.addEventListener("submit", async (e) => {
   }
   quickAddInput.value = "";
   showMessage(
-    res.alreadyExisted ? `${res.rule.pattern} is already locked.` : `Locked ${res.rule.pattern}`,
+    res.alreadyExisted ? `${res.rule.pattern} is already encrypted.` : `Encrypted ${res.rule.pattern}`,
     "success"
   );
   await loadPopup();
@@ -166,7 +172,7 @@ quickAddForm.addEventListener("submit", async (e) => {
 
 btnRelockAll.addEventListener("click", async () => {
   await send({ type: "RELOCK_ALL" });
-  showMessage("All temporary unlocks cleared.", "success");
+  showMessage("All active sessions locked.", "success");
   await loadPopup();
 });
 

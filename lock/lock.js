@@ -1,5 +1,6 @@
 import { evaluatePasswordStrength } from "../shared/crypto.js";
 import { getDisplayTarget, isSafeRedirectUrl } from "../shared/url-matcher.js";
+import { animateCipherReveal, triggerPulseClass } from "../shared/cipher-fx.js";
 
 const params = new URLSearchParams(location.search);
 const targetUrl = params.get("target") || "";
@@ -9,6 +10,10 @@ const pattern = params.get("pattern") || "";
 const guardLabel = params.get("guardLabel") || "Browser settings";
 
 // Elements
+const lockCard = document.getElementById("lockCard");
+const vaultSeal = document.getElementById("vaultSeal");
+const enclaveStatusBadge = document.getElementById("enclaveStatusBadge");
+
 const unlockPanel = document.getElementById("unlockPanel");
 const recoveryPanel = document.getElementById("recoveryPanel");
 const resetSuccessPanel = document.getElementById("resetSuccessPanel");
@@ -22,6 +27,7 @@ const passwordInput = document.getElementById("passwordInput");
 const togglePasswordBtn = document.getElementById("togglePasswordBtn");
 const unlockAlert = document.getElementById("unlockAlert");
 const unlockSubmitBtn = document.getElementById("unlockSubmitBtn");
+const unlockSubmitText = document.getElementById("unlockSubmitText");
 const goBackBtn = document.getElementById("goBackBtn");
 const forgotBtn = document.getElementById("forgotBtn");
 
@@ -73,6 +79,15 @@ function send(message) {
   });
 }
 
+function setCardVisualState(state) {
+  lockCard.classList.remove("is-verifying", "is-error", "is-unlocked");
+  vaultSeal.classList.remove("is-verifying", "is-error", "is-unlocked");
+  if (state) {
+    lockCard.classList.add(`is-${state}`);
+    vaultSeal.classList.add(`is-${state}`);
+  }
+}
+
 function showAlert(el, message, kind = "error") {
   el.textContent = message;
   el.className = `alert alert-${kind}`;
@@ -94,20 +109,27 @@ function bindStrengthMeter(inputEl, barEl, hintEl) {
 
 function startLockoutCountdown(lockedUntil) {
   clearInterval(lockoutTimer);
+  setCardVisualState("error");
+  enclaveStatusBadge.textContent = "Lockout Active";
+  enclaveStatusBadge.className = "badge badge-paused";
+
   const update = () => {
     const remainingMs = lockedUntil - Date.now();
     if (remainingMs <= 0) {
       clearInterval(lockoutTimer);
+      setCardVisualState(null);
+      enclaveStatusBadge.textContent = "Enclave Armed";
+      enclaveStatusBadge.className = "badge badge-active";
       unlockSubmitBtn.disabled = false;
       passwordInput.disabled = false;
-      unlockSubmitBtn.textContent = "Unlock";
+      unlockSubmitText.textContent = "Authenticate & unlock";
       hideAlert(unlockAlert);
       return;
     }
     const secs = Math.ceil(remainingMs / 1000);
     unlockSubmitBtn.disabled = true;
     passwordInput.disabled = true;
-    unlockSubmitBtn.textContent = `Locked (${secs}s)`;
+    unlockSubmitText.textContent = `Locked (${secs}s)`;
     showAlert(unlockAlert, `Too many failed attempts. Please wait ${secs}s before trying again.`, "error");
   };
   update();
@@ -149,18 +171,21 @@ function renderHeader() {
     lockTitle.textContent = "Extension guard active";
     lockSubtitle.textContent =
       "Enter your master password to temporarily unlock browser extension and reset pages.";
-    targetLabel.textContent = guardLabel;
+    animateCipherReveal(targetLabel, guardLabel, 420);
+    enclaveStatusBadge.textContent = "Guard Locked";
     document.title = `Protected: ${guardLabel} — VaultGate`;
   } else if (reason === "admin") {
     lockTitle.textContent = "Unlock VaultGate settings";
-    lockSubtitle.textContent = "Enter your master password to manage locked sites and security.";
-    targetLabel.textContent = "VaultGate Settings";
+    lockSubtitle.textContent = "Enter your master password to manage locked sites and encryption rules.";
+    animateCipherReveal(targetLabel, "VaultGate Settings", 400);
+    enclaveStatusBadge.textContent = "Admin Gate";
     document.title = "Settings Locked — VaultGate";
   } else {
     const display = pattern || getDisplayTarget(targetUrl);
     lockTitle.textContent = "This site is locked";
-    lockSubtitle.textContent = "Enter your VaultGate master password to continue.";
-    targetLabel.textContent = display;
+    lockSubtitle.textContent = "Verify your master key to decrypt access for this session.";
+    animateCipherReveal(targetLabel, display, 460);
+    enclaveStatusBadge.textContent = "Enclave Armed";
     document.title = `Locked: ${display} — VaultGate`;
   }
 }
@@ -223,7 +248,10 @@ unlockForm.addEventListener("submit", async (e) => {
   if (!password) return;
 
   unlockSubmitBtn.disabled = true;
-  unlockSubmitBtn.textContent = "Verifying…";
+  unlockSubmitText.textContent = "Deriving key…";
+  setCardVisualState("verifying");
+  enclaveStatusBadge.textContent = "Verifying Key";
+  enclaveStatusBadge.className = "badge badge-cipher";
 
   const res = await send({
     type: "VERIFY_PASSWORD",
@@ -235,31 +263,53 @@ unlockForm.addEventListener("submit", async (e) => {
 
   if (!res.ok) {
     if (res.lockedOut && res.lockedUntil) {
+      triggerPulseClass(lockCard, "is-shaking", 440);
       startLockoutCountdown(res.lockedUntil);
     } else {
+      setCardVisualState("error");
+      triggerPulseClass(lockCard, "is-shaking", 440);
+      enclaveStatusBadge.textContent = "Access Denied";
+      enclaveStatusBadge.className = "badge badge-paused";
       unlockSubmitBtn.disabled = false;
-      unlockSubmitBtn.textContent = "Unlock";
+      unlockSubmitText.textContent = "Authenticate & unlock";
       showAlert(unlockAlert, res.error || "Incorrect password.", "error");
       passwordInput.select();
+      setTimeout(() => {
+        if (!lockCard.classList.contains("is-verifying") && !lockCard.classList.contains("is-unlocked") && unlockSubmitBtn.disabled === false) {
+          setCardVisualState(null);
+          enclaveStatusBadge.textContent = reason === "guard" ? "Guard Locked" : reason === "admin" ? "Admin Gate" : "Enclave Armed";
+          enclaveStatusBadge.className = "badge badge-active";
+        }
+      }, 1500);
     }
     return;
   }
 
-  if (reason === "admin") {
-    location.replace(chrome.runtime.getURL("options/options.html"));
-    return;
-  }
+  // Smooth hardware unlock transition
+  setCardVisualState("unlocked");
+  enclaveStatusBadge.textContent = "Access Granted";
+  enclaveStatusBadge.className = "badge badge-active";
+  unlockSubmitText.textContent = "Vault unlocked";
 
-  if (res.redirectUrl && isSafeRedirectUrl(res.redirectUrl)) {
-    location.replace(res.redirectUrl);
-  } else if (isSafeRedirectUrl(targetUrl)) {
-    location.replace(targetUrl);
-  } else {
-    location.replace(chrome.runtime.getURL("options/options.html"));
-  }
+  const destination =
+    reason === "admin"
+      ? chrome.runtime.getURL("options/options.html")
+      : res.redirectUrl && isSafeRedirectUrl(res.redirectUrl)
+        ? res.redirectUrl
+        : isSafeRedirectUrl(targetUrl)
+          ? targetUrl
+          : chrome.runtime.getURL("options/options.html");
+
+  setTimeout(() => {
+    lockCard.classList.add("is-exiting");
+    setTimeout(() => {
+      location.replace(destination);
+    }, 240);
+  }, 380);
 });
 
 forgotBtn.addEventListener("click", () => {
+  setCardVisualState(null);
   unlockPanel.classList.add("hidden");
   recoveryPanel.classList.remove("hidden");
   hideAlert(recoveryAlert);
@@ -278,9 +328,12 @@ tabKey.addEventListener("click", () => switchRecoveryTab("key"));
 sendOtpBtn.addEventListener("click", async () => {
   hideAlert(recoveryAlert);
   sendOtpBtn.disabled = true;
-  sendOtpBtn.textContent = "Sending code…";
+  sendOtpBtn.textContent = "Sending encrypted code…";
+  setCardVisualState("verifying");
 
   const res = await send({ type: "REQUEST_RESET_OTP" });
+  setCardVisualState(null);
+
   if (!res.ok) {
     sendOtpBtn.disabled = false;
     sendOtpBtn.textContent = "Send reset code";
@@ -316,7 +369,8 @@ otpResetForm.addEventListener("submit", async (e) => {
   }
 
   otpSubmitBtn.disabled = true;
-  otpSubmitBtn.textContent = "Resetting…";
+  otpSubmitBtn.textContent = "Verifying…";
+  setCardVisualState("verifying");
 
   const res = await send({
     type: "RESET_PASSWORD_WITH_OTP",
@@ -328,14 +382,17 @@ otpResetForm.addEventListener("submit", async (e) => {
   otpSubmitBtn.textContent = "Verify code & reset password";
 
   if (!res.ok) {
+    setCardVisualState("error");
+    triggerPulseClass(lockCard, "is-shaking", 440);
     showAlert(recoveryAlert, res.error || "Could not reset password.", "error");
     return;
   }
 
+  setCardVisualState("unlocked");
   latestRotatedKey = res.recoveryKey;
-  rotatedRecoveryKey.textContent = latestRotatedKey;
   recoveryPanel.classList.add("hidden");
   resetSuccessPanel.classList.remove("hidden");
+  animateCipherReveal(rotatedRecoveryKey, latestRotatedKey, 650);
 });
 
 keyResetForm.addEventListener("submit", async (e) => {
@@ -356,7 +413,8 @@ keyResetForm.addEventListener("submit", async (e) => {
   }
 
   keySubmitBtn.disabled = true;
-  keySubmitBtn.textContent = "Resetting…";
+  keySubmitBtn.textContent = "Verifying key…";
+  setCardVisualState("verifying");
 
   const res = await send({
     type: "RESET_PASSWORD_WITH_RECOVERY_KEY",
@@ -368,14 +426,17 @@ keyResetForm.addEventListener("submit", async (e) => {
   keySubmitBtn.textContent = "Reset password";
 
   if (!res.ok) {
+    setCardVisualState("error");
+    triggerPulseClass(lockCard, "is-shaking", 440);
     showAlert(recoveryAlert, res.error || "Invalid recovery key.", "error");
     return;
   }
 
+  setCardVisualState("unlocked");
   latestRotatedKey = res.recoveryKey;
-  rotatedRecoveryKey.textContent = latestRotatedKey;
   recoveryPanel.classList.add("hidden");
   resetSuccessPanel.classList.remove("hidden");
+  animateCipherReveal(rotatedRecoveryKey, latestRotatedKey, 650);
 });
 
 copyRotatedKeyBtn.addEventListener("click", async () => {

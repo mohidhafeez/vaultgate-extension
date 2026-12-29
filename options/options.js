@@ -1,4 +1,5 @@
 import { evaluatePasswordStrength } from "../shared/crypto.js";
+import { animateCipherReveal, triggerPulseClass } from "../shared/cipher-fx.js";
 
 // Shells
 const setupShell = document.getElementById("setupShell");
@@ -6,6 +7,7 @@ const gateShell = document.getElementById("gateShell");
 const consoleShell = document.getElementById("consoleShell");
 
 // Setup wizard
+const setupCard = document.getElementById("setupCard");
 const wizardStep1 = document.getElementById("wizardStep1");
 const wizardStep2 = document.getElementById("wizardStep2");
 const setupForm = document.getElementById("setupForm");
@@ -23,6 +25,8 @@ const confirmKeySaved = document.getElementById("confirmKeySaved");
 const finishSetupBtn = document.getElementById("finishSetupBtn");
 
 // Password gate
+const gateCard = document.getElementById("gateCard");
+const gateSeal = document.getElementById("gateSeal");
 const gateForm = document.getElementById("gateForm");
 const gatePassword = document.getElementById("gatePassword");
 const gateAlert = document.getElementById("gateAlert");
@@ -294,9 +298,10 @@ function renderRules() {
   }
   rulesEmpty.classList.add("hidden");
 
-  for (const rule of filtered) {
+  filtered.forEach((rule, index) => {
     const row = document.createElement("div");
     row.className = "rule-row";
+    row.style.animationDelay = `${Math.min(index * 32, 260)}ms`;
 
     const info = document.createElement("div");
     info.className = "rule-info";
@@ -363,7 +368,7 @@ function renderRules() {
     controls.append(sw, delBtn);
     row.append(info, controls);
     rulesList.appendChild(row);
-  }
+  });
 }
 
 function renderGuardStatus() {
@@ -443,7 +448,9 @@ function startGateLockout(lockedUntil) {
       clearInterval(gateLockoutTimer);
       gatePassword.disabled = false;
       gateSubmitBtn.disabled = false;
-      gateSubmitBtn.textContent = "Unlock settings";
+      gateSubmitBtn.textContent = "Authenticate & unlock";
+      gateCard?.classList.remove("is-error");
+      gateSeal?.classList.remove("is-error");
       hideInlineAlert(gateAlert);
       return;
     }
@@ -512,7 +519,8 @@ setupForm.addEventListener("submit", async (e) => {
   }
 
   setupSubmitBtn.disabled = true;
-  setupSubmitBtn.textContent = "Creating vault…";
+  setupSubmitBtn.textContent = "Deriving key…";
+  setupCard?.classList.add("is-verifying");
 
   const res = await send({
     type: "COMPLETE_SETUP",
@@ -520,18 +528,20 @@ setupForm.addEventListener("submit", async (e) => {
     recoveryEmail
   });
 
+  setupCard?.classList.remove("is-verifying");
   setupSubmitBtn.disabled = false;
   setupSubmitBtn.textContent = "Create vault & generate recovery key";
 
   if (!res.ok) {
+    triggerPulseClass(setupCard, "is-shaking", 440);
     showInlineAlert(setupAlert, res.error || "Could not complete setup.", "error");
     return;
   }
 
   generatedSetupKey = res.recoveryKey;
-  setupRecoveryKey.textContent = generatedSetupKey;
   wizardStep1.classList.add("hidden");
   wizardStep2.classList.remove("hidden");
+  animateCipherReveal(setupRecoveryKey, generatedSetupKey, 680);
 });
 
 copySetupKeyBtn.addEventListener("click", async () => {
@@ -561,7 +571,11 @@ gateForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   hideInlineAlert(gateAlert);
   gateSubmitBtn.disabled = true;
-  gateSubmitBtn.textContent = "Verifying…";
+  gateSubmitBtn.textContent = "Deriving key…";
+  gateCard?.classList.remove("is-error", "is-unlocked");
+  gateSeal?.classList.remove("is-error", "is-unlocked");
+  gateCard?.classList.add("is-verifying");
+  gateSeal?.classList.add("is-verifying");
 
   const res = await send({
     type: "VERIFY_PASSWORD",
@@ -569,12 +583,18 @@ gateForm.addEventListener("submit", async (e) => {
     password: gatePassword.value
   });
 
+  gateCard?.classList.remove("is-verifying");
+  gateSeal?.classList.remove("is-verifying");
+
   if (!res.ok) {
+    gateCard?.classList.add("is-error");
+    gateSeal?.classList.add("is-error");
+    triggerPulseClass(gateCard, "is-shaking", 440);
     if (res.lockedOut && res.lockedUntil) {
       startGateLockout(res.lockedUntil);
     } else {
       gateSubmitBtn.disabled = false;
-      gateSubmitBtn.textContent = "Unlock settings";
+      gateSubmitBtn.textContent = "Authenticate & unlock";
       showInlineAlert(gateAlert, res.error || "Incorrect password.", "error");
       gatePassword.select();
     }
@@ -582,9 +602,15 @@ gateForm.addEventListener("submit", async (e) => {
   }
 
   gatePassword.value = "";
-  gateSubmitBtn.disabled = false;
-  gateSubmitBtn.textContent = "Unlock settings";
-  await refreshAndRender();
+  gateSeal?.classList.add("is-unlocked");
+  gateSubmitBtn.textContent = "Access granted";
+  setTimeout(async () => {
+    gateSubmitBtn.disabled = false;
+    gateSubmitBtn.textContent = "Authenticate & unlock";
+    gateSeal?.classList.remove("is-unlocked");
+    gateCard?.classList.remove("is-error");
+    await refreshAndRender();
+  }, 360);
 });
 
 for (const item of navItems) {
@@ -833,8 +859,8 @@ regenKeyForm.addEventListener("submit", async (e) => {
 
   regenKeyPwInput.value = "";
   generatedRegenKey = res.recoveryKey;
-  regenKeyValue.textContent = generatedRegenKey;
   regenKeyResult.classList.remove("hidden");
+  animateCipherReveal(regenKeyValue, generatedRegenKey, 650);
   showInlineAlert(regenKeyAlert, "New recovery key generated. Save it now.", "success");
 });
 

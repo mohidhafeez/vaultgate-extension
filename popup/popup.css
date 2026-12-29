@@ -1,15 +1,28 @@
-/* VaultGate Popup */
+/* VaultGate Popup — Obsidian Enclave Control Pod */
 
 body {
-  width: 344px;
-  background: var(--bg);
+  width: 356px;
+  background: radial-gradient(circle at 50% 0%, #102028 0%, #090e13 58%, #070b0f 100%);
 }
 
 .popup {
+  position: relative;
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 14px;
+  overflow: hidden;
+  animation: vgPanelEnter 0.24s var(--ease-out);
+}
+
+.popup-top-rail {
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.72), rgba(34, 184, 207, 0.65), transparent);
+  pointer-events: none;
 }
 
 .popup-header {
@@ -17,6 +30,21 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.brand-stack {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.brand-sub {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: var(--accent-bright);
+  opacity: 0.85;
+  font-weight: 600;
 }
 
 .popup-section {
@@ -27,25 +55,27 @@ body {
 
 .setup-card {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
-  padding: 18px 16px;
+  padding: 20px 16px 16px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  align-items: center;
+  text-align: center;
+  gap: 9px;
   box-shadow: var(--shadow-sm);
 }
 
 .popup-title {
-  font-size: 15.5px;
-  font-weight: 650;
+  font-size: 16px;
+  font-weight: 680;
   letter-spacing: -0.015em;
 }
 
 .popup-desc {
-  font-size: 13px;
+  font-size: 12.8px;
   color: var(--text-secondary);
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 
 #mainView {
@@ -56,7 +86,7 @@ body {
 
 .guard-banner {
   padding: 9px 11px;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 
 .guard-banner-row {
@@ -67,8 +97,9 @@ body {
 }
 
 .site-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  position: relative;
+  background: linear-gradient(180deg, #121b23 0%, #0d141a 100%);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   padding: 13px 14px;
   display: flex;
@@ -76,26 +107,33 @@ body {
   justify-content: space-between;
   gap: 12px;
   box-shadow: var(--shadow-sm);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.site-card.is-protected {
+  border-color: rgba(16, 185, 129, 0.36);
+  box-shadow: var(--shadow-sm), 0 0 18px rgba(16, 185, 129, 0.08);
 }
 
 .site-meta {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .site-kicker {
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
   color: var(--text-muted);
   font-weight: 600;
 }
 
 .site-domain {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 640;
   color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -108,28 +146,41 @@ body {
 }
 
 .quick-add .input {
-  min-height: 36px;
+  min-height: 38px;
   font-size: 13px;
 }
 
 .quick-add .btn {
-  min-height: 36px;
+  min-height: 38px;
   padding: 0 14px;
 }
 
-.summary-row {
+.telemetry-grid {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 8px;
+}
+
+.telemetry-cell {
+  background: var(--surface-well);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 2px 2px 0;
-  font-size: 12.5px;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.summary-label {
-  color: var(--text-secondary);
+.telemetry-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
 
-.summary-value {
+.telemetry-value {
+  font-size: 13px;
   font-weight: 650;
   color: var(--text);
   font-variant-numeric: tabular-nums;
@@ -144,5 +195,5 @@ body {
 
 #popupMessage {
   padding: 8px 11px;
-  font-size: 12.5px;
+  font-size: 12px;
 }
