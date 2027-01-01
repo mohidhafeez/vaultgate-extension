@@ -36,7 +36,7 @@ Because pure client-side browser extensions cannot open raw SMTP connections, Va
 4. Copy the **Template ID** and your **Public Key** (from Account → General).
 5. Open **VaultGate Settings → Email reset**, select **EmailJS REST API**, paste the three values, save, and click **Send test email**.
 
-For self-hosted delivery instead of EmailJS, run `server-example/email-relay.js` (Node.js 18+) with a Resend API key and select **Custom HTTPS Webhook** in Settings.
+For self-hosted delivery instead of EmailJS, run `server-example/email-relay.js` (Node.js 18+) with `RESEND_API_KEY` and a required `RELAY_TOKEN`, then select **Custom HTTPS Webhook** in Settings.
 
 ## Important Security Honesty Note
 
@@ -58,11 +58,17 @@ vaultgate-extension/
 │   ├── storage.js                # Local & trusted-only session storage helpers
 │   ├── url-matcher.js            # Domain, path, wildcard & internal page matchers
 │   ├── email.js                  # EmailJS REST API & custom webhook sender
-│   └── styles.css                # Adaptive light/dark design system
+│   ├── cipher-fx.js              # Lightweight CSP-safe cipher reveal animations
+│   └── styles.css                # Obsidian cryptographic enclave design system
 ├── popup/                        # Toolbar quick-lock popup
 ├── lock/                         # Full-page password & recovery gate
 ├── options/                      # Setup wizard, site list, email, policy generator, security
 ├── policy/                       # Windows (.reg/.ps1), macOS (.plist), Linux (.json) policies
 ├── server-example/email-relay.js # Optional zero-dependency Node.js email relay
-└── icons/                        # 16/32/48/128 PNG icons
+├── icons/                        # 16/32/48/128 PNG icons
+└── LICENSE                       # MIT License
 ```
+
+## License
+
+Released under the [MIT License](LICENSE).
